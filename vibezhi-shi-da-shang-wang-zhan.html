@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>vibe知识大赏 · 口播工作台</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#f4f2ec; --panel:#fffdf8; --panel2:#efece3; --ink:#1c1a15; --ink2:#5c574c;
+        --line:#ddd6c6; --accent:#e4572e; --accent-ink:#fff; --teal:#0f766e; --amber:#b45309;
+        --code-bg:#14161a; --code-ink:#d7e0ea; --ok:#15803d; --warn:#b45309; --bad:#b91c1c;
+        --radius:10px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#121110; --panel:#1c1a17; --panel2:#262320; --ink:#f0ead9; --ink2:#a89f8d;
+          --line:#3a362e; --accent:#ff6b3d; --accent-ink:#16100c; --teal:#2dd4bf; --amber:#fbbf24;
+          --code-bg:#0b0d10; --code-ink:#d7e0ea; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+        }
+      }
+      html,body{height:100%;}
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+        font-size:15px; line-height:1.55;
+      }
+      .mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;}
+      /* ---------- toolbar ---------- */
+      .toolbar{
+        display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center;
+        padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel);
+        position:sticky; top:0; z-index:30;
+      }
+      .toolbar h1{font-size:17px; font-weight:900; margin:0; letter-spacing:.02em; white-space:nowrap;}
+      .toolbar h1 .dot{color:var(--accent);}
+      .proj-title{
+        flex:1 1 220px; min-width:160px; font:inherit; font-weight:700;
+        background:transparent; border:1px solid transparent; border-radius:8px; padding:4px 8px; color:var(--ink);
+      }
+      .proj-title:hover,.proj-title:focus{border-color:var(--line); background:var(--panel2); outline:none;}
+      .stats{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--ink2);}
+      .stats b{color:var(--ink); font-variant-numeric:tabular-nums;}
+      .btn{
+        font:inherit; font-size:14px; font-weight:700; cursor:pointer;
+        border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+        border-radius:8px; padding:6px 14px; min-height:36px;
+      }
+      .btn:hover{border-color:var(--ink2);}
+      .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+      .btn.primary:hover{filter:brightness(1.07);}
+      .btn.small{padding:2px 10px; font-size:13px; min-height:32px;}
+      .btn:disabled{opacity:.45; cursor:not-allowed;}
+      /* ---------- layout ---------- */
+      .layout{display:grid; grid-template-columns:1fr; gap:0;}
+      @media (min-width:900px) and (orientation:landscape){
+        .layout{grid-template-columns:264px minmax(0,1fr) 348px; height:calc(100dvh - 57px);}
+        .col-nav,.col-stage,.col-preview{overflow-y:auto; height:100%;}
+      }
+      @media (min-width:900px) and (orientation:portrait){
+        .layout{grid-template-columns:264px minmax(0,1fr);}
+        .col-preview{grid-column:1 / -1;}
+      }
+      /* ---------- left nav ---------- */
+      .col-nav{border-right:1px solid var(--line); background:var(--panel); padding:12px 10px 20px;}
+      .nav-head{font-size:12px; font-weight:700; color:var(--ink2); letter-spacing:.14em; padding:2px 8px 8px;}
+      .step{border:1px solid transparent; border-radius:var(--radius); margin-bottom:4px;}
+      .step.open{border-color:var(--line); background:var(--panel2);}
+      .step.current{border-color:var(--accent);}
+      .step-btn{
+        width:100%; display:flex; align-items:center; gap:10px; text-align:left;
+        background:none; border:none; cursor:pointer; font:inherit; color:var(--ink);
+        padding:8px; border-radius:var(--radius); min-height:44px;
+      }
+      .step-num{
+        flex:0 0 26px; width:26px; height:26px; border-radius:50%;
+        display:flex; align-items:center; justify-content:center;
+        background:var(--panel2); border:1px solid var(--line);
+        font-size:13px; font-weight:900; font-variant-numeric:tabular-nums;
+      }
+      .step.open .step-num{background:var(--ink); color:var(--bg); border-color:var(--ink);}
+      .step.current .step-num{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+      .step-name{font-weight:700; font-size:14.5px; flex:1;}
+      .step-model{font-size:11.5px; color:var(--ink2); display:block; font-weight:400;}
+      .step-state{font-size:11px; font-weight:700; padding:1px 7px; border-radius:99px; border:1px solid var(--line); color:var(--ink2); white-space:nowrap;}
+      .step-state.done{color:var(--ok); border-color:var(--ok);}
+      .step-state.now{color:var(--accent); border-color:var(--accent);}
+      .subs{list-style:none; margin:0; padding:2px 8px 10px 44px;}
+      .subs li{padding:3px 0; font-size:13px; color:var(--ink2); display:flex; gap:7px; align-items:baseline;}
+      .subs li::before{content:""; flex:0 0 5px; width:5px; height:5px; border-radius:50%; background:var(--line); transform:translateY(-2px);}
+      .subs li.hot{color:var(--ink); font-weight:700;}
+      .subs li.hot::before{background:var(--accent);}
+      .step .subs{display:none;}
+      .step.open .subs{display:block;}
+      /* ---------- stage ---------- */
+      .col-stage{padding:18px 18px 40px; min-width:0;}
+      .panel{display:none; max-width:860px;}
+      .panel.active{display:block;}
+      .panel h2{font-size:21px; font-weight:900; margin:0 0 4px;}
+      .panel .lede{color:var(--ink2); margin:0 0 16px; font-size:14px;}
+      .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; margin-bottom:14px;}
+      .card h3{margin:0 0 10px; font-size:15px; font-weight:900;}
+      label.f{display:block; font-size:13px; font-weight:700; margin:10px 0 4px;}
+      label.f:first-child{margin-top:0;}
+      input[type="text"],input[type="password"],input[type="number"],select,textarea{
+        width:100%; font:inherit; font-size:14.5px; color:var(--ink);
+        background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:7px 10px;
+      }
+      textarea{resize:vertical; min-height:64px;}
+      input:focus,select:focus,textarea:focus{outline:2px solid var(--accent); outline-offset:-1px; border-color:transparent;}
+      .row{display:flex; flex-wrap:wrap; gap:10px;}
+      .row > *{flex:1 1 160px;}
+      .row .grow2{flex:2 1 240px;}
+      .actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+      .hint{font-size:12.5px; color:var(--ink2); margin-top:8px;}
+      .topic-list{display:grid; gap:8px; margin-top:6px;}
+      .topic{
+        display:flex; gap:10px; align-items:flex-start; text-align:left; width:100%;
+        background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+        padding:10px 12px; cursor:pointer; font:inherit; color:var(--ink); min-height:44px;
+      }
+      .topic:hover{border-color:var(--ink2);}
+      .topic.picked{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);}
+      .topic .t{font-weight:700; font-size:14.5px;}
+      .topic .d{font-size:12.5px; color:var(--ink2);}
+      .topic .tag{flex:0 0 auto; font-size:11px; font-weight:700; color:var(--teal); border:1px solid var(--teal); border-radius:99px; padding:0 7px;}
+      .count{font-size:12.5px; color:var(--ink2); font-variant-numeric:tabular-nums;}
+      /* storyboard */
+      .scene-card{border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); margin-bottom:12px; overflow:hidden;}
+      .scene-card.sel{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);}
+      .scene-head{display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; background:var(--panel2); border-bottom:1px solid var(--line);}
+      .scene-head .no{font-weight:900; font-size:13px;}
+      .scene-head select{width:auto; flex:0 1 170px; padding:3px 8px; font-size:13px; min-height:32px;}
+      .scene-head input[type="number"]{width:76px; flex:0 0 76px; padding:3px 8px; font-size:13px; min-height:32px;}
+      .scene-head .sp{flex:1;}
+      .scene-body{padding:10px 12px 12px; display:grid; gap:10px;}
+      @media (min-width:640px){ .scene-body{grid-template-columns:1fr 1fr;} .scene-body .wide{grid-column:1/-1;} }
+      .scene-body label.f{margin:0 0 3px;}
+      textarea.code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; background:var(--code-bg); color:var(--code-ink); border-color:var(--code-bg);}
+      /* motion templates */
+      .tpl-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px;}
+      .tpl{
+        border:1px solid var(--line); border-radius:var(--radius); background:var(--panel);
+        padding:10px 12px; cursor:pointer; font:inherit; color:var(--ink); text-align:left; min-height:44px;
+      }
+      .tpl:hover{border-color:var(--ink2);}
+      .tpl.picked{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);}
+      .tpl .n{font-weight:900; font-size:14px; display:block;}
+      .tpl .d{font-size:12px; color:var(--ink2); display:block; margin-top:2px;}
+      /* gates */
+      .gate{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--line);}
+      .gate:last-child{border-bottom:none;}
+      .gate .g-no{flex:0 0 30px; width:30px; height:30px; border-radius:8px; background:var(--panel2); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-weight:900;}
+      .gate.passed .g-no{background:var(--ok); border-color:var(--ok); color:#fff;}
+      .gate .g-main{flex:1; min-width:0;}
+      .gate .g-name{font-weight:900;}
+      .gate .g-desc{font-size:13px; color:var(--ink2);}
+      /* queue */
+      .q-item{display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px;}
+      .q-item:last-child{border-bottom:none;}
+      .pill{font-size:11px; font-weight:700; border-radius:99px; padding:1px 8px; border:1px solid var(--line); color:var(--ink2); white-space:nowrap;}
+      .pill.warn{color:var(--warn); border-color:var(--warn);}
+      .pill.ok{color:var(--ok); border-color:var(--ok);}
+      .empty{color:var(--ink2); font-size:13.5px; padding:8px 0;}
+      .kv{display:grid; grid-template-columns:auto 1fr; gap:4px 16px; font-size:13.5px;}
+      .kv dt{color:var(--ink2);} .kv dd{margin:0; font-weight:700; font-variant-numeric:tabular-nums;}
+      .check-list{list-style:none; margin:8px 0 0; padding:0;}
+      .check-list li{padding:6px 0 6px 22px; position:relative; font-size:14px; border-bottom:1px dashed var(--line);}
+      .check-list li:last-child{border-bottom:none;}
+      .check-list li::before{content:"→"; position:absolute; left:2px; color:var(--accent); font-weight:900;}
+      /* ---------- preview column ---------- */
+      .col-preview{border-left:1px solid var(--line); background:var(--panel); padding:14px 16px 24px;}
+      @media (max-width:899px){ .col-preview{border-left:none; border-top:1px solid var(--line);} }
+      .pv-head{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+      .pv-head h2{font-size:15px; font-weight:900; margin:0; flex:1;}
+      .phone{
+        width:min(300px,100%); margin:0 auto; aspect-ratio:9/16; max-height:62dvh;
+        background:var(--code-bg); border-radius:18px; border:1px solid var(--line);
+        display:flex; flex-direction:column; overflow:hidden; color:var(--code-ink);
+      }
+      @media (min-width:900px) and (orientation:landscape){ .phone{max-height:calc(100dvh - 240px);} }
+      .pv-top{padding:12px 14px 6px; font-size:12px; color:#8b98a8; display:flex; justify-content:space-between; gap:8px;}
+      .pv-stage{flex:1; padding:8px 14px; overflow:hidden; position:relative; font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-size:12.5px; line-height:1.7; white-space:pre-wrap; word-break:break-word;}
+      .pv-caption{padding:10px 14px 14px; font-family:"Noto Sans SC",sans-serif;}
+      .pv-caption .cap{
+        background:rgba(0,0,0,.45); color:#fff; border-radius:8px; padding:7px 10px;
+        font-size:14.5px; font-weight:700; text-align:center; line-height:1.5;
+      }
+      @media (prefers-color-scheme: light){ .pv-caption .cap{background:rgba(20,22,26,.82);} }
+      .pv-bar{height:4px; background:rgba(255,255,255,.18);}
+      .pv-bar i{display:block; height:100%; background:var(--accent); width:0%; transition:width .3s linear;}
+      .pv-controls{display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap;}
+      /* preview effects */
+      .fx-caret::after{content:"▋"; color:var(--accent); animation:blink 1s steps(1) infinite;}
+      @keyframes blink{50%{opacity:0;}}
+      .fx-bars{display:flex; align-items:flex-end; gap:10px; height:78%; padding-top:8px;}
+      .fx-bars .col{flex:1; display:flex; flex-direction:column; justify-content:flex-end; gap:6px; height:100%;}
+      .fx-bars .bar{border-radius:4px 4px 0 0; background:var(--teal); animation:grow 1.6s ease both;}
+      .fx-bars .col:nth-child(2) .bar{background:var(--accent);}
+      .fx-bars .col:nth-child(3) .bar{background:#e9c46a;}
+      .fx-bars .lab{font-size:11px; color:#8b98a8; text-align:center; white-space:normal;}
+      @keyframes grow{from{height:4%;} }
+      .fx-timeline{border-left:2px solid var(--teal); margin-left:8px; padding-left:16px; display:grid; gap:16px; align-content:start; height:100%;}
+      .fx-timeline .node{position:relative; animation:fadein .8s ease both;}
+      .fx-timeline .node::before{content:""; position:absolute; left:-22px; top:5px; width:10px; height:10px; border-radius:50%; background:var(--accent);}
+      .fx-timeline .node b{color:#fff; display:block; font-family:"Noto Sans SC",sans-serif; font-size:13.5px;}
+      .fx-timeline .node span{color:#8b98a8; font-size:11.5px;}
+      @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+      .fx-big{font-size:44px; font-weight:700; color:#fff; text-align:center; padding-top:26%; font-variant-numeric:tabular-nums;}
+      .fx-big small{display:block; font-size:13px; color:#8b98a8; font-family:"Noto Sans SC",sans-serif; font-weight:400; margin-top:8px;}
+      .fx-formula{padding-top:16%; text-align:center; font-size:16px; color:#fff; line-height:2.1;}
+      .fx-formula .hl{color:var(--accent); font-weight:700;}
+      .fx-formula .sub{font-size:12px; color:#8b98a8; font-family:"Noto Sans SC",sans-serif;}
+      @media (prefers-reduced-motion: reduce){
+        .fx-caret::after,.fx-bars .bar,.fx-timeline .node{animation:none !important;}
+        .pv-bar i{transition:none;}
+      }
+      .toast{
+        position:fixed; left:50%; bottom:18px; transform:translateX(-50%) translateY(20px);
+        background:var(--ink); color:var(--bg); font-size:13.5px; font-weight:700;
+        padding:9px 16px; border-radius:99px; opacity:0; pointer-events:none; transition:.25s; z-index:50;
+        max-width:92vw; text-align:center;
+      }
+      .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+      /* ---------- boot fallback (removed by JS once the app is alive) ---------- */
+      .boot-note{
+        margin:14px 16px 0; padding:12px 14px; border:1px solid var(--line);
+        border-radius:var(--radius); background:var(--panel); color:var(--ink2); font-size:13.5px;
+      }
+      .boot-note.err{border-color:var(--bad); color:var(--bad);}
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <h1>vibe知识大赏<span class="dot">·</span>口播工作台</h1>
+      <input class="proj-title" id="projTitle" type="text" value="为什么 AI 总是忘记你说过的话" aria-label="项目标题" />
+      <div class="stats">
+        <span>分镜 <b id="statScenes">0</b></span>
+        <span>总时长 <b id="statDur">0s</b></span>
+        <span>口播 <b id="statWords">0</b> 字</span>
+        <span>MAGI-2 估算 <b id="statCost">$0.00</b></span>
+      </div>
+      <button class="btn" id="btnExport" type="button">导出文案＋分镜</button>
+    </header>
+
+    <div class="boot-note" id="bootNote">工作台正在加载…如果这一行长时间不消失，请把页面关掉重新打开一次。</div>
+
+    <div class="layout">
+      <!-- ============ LEFT: workflow nav ============ -->
+      <nav class="col-nav" aria-label="工作流功能栏">
+        <div class="nav-head">工作流 · 按顺序走</div>
+        <div id="navSteps"></div>
+      </nav>
+
+      <!-- ============ CENTER: stage ============ -->
+      <main class="col-stage" id="stage"></main>
+
+      <!-- ============ RIGHT: preview ============ -->
+      <aside class="col-preview" aria-label="竖屏预览">
+        <div class="pv-head">
+          <h2>9:16 预览</h2>
+          <span class="count" id="pvSceneLabel">分镜 1 / 1</span>
+        </div>
+        <div class="phone">
+          <div class="pv-top"><span id="pvTplName">打字机代码</span><span class="mono" id="pvTime">0s</span></div>
+          <div class="pv-stage" id="pvStage"></div>
+          <div class="pv-caption"><div class="cap" id="pvCap"></div></div>
+          <div class="pv-bar"><i id="pvProg"></i></div>
+        </div>
+        <div class="pv-controls">
+          <button class="btn small" id="pvPrev" type="button">上一镜</button>
+          <button class="btn small primary" id="pvPlay" type="button">播放</button>
+          <button class="btn small" id="pvNext" type="button">下一镜</button>
+        </div>
+        <p class="hint">预览按当前分镜的动效模板实时渲染：改口播词、改屏幕代码、换模板，这里立刻跟着变。成片由「视频渲染」步 MAGI-2 渲染。</p>
+      </aside>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <!-- ================= STAGE PANELS ================= -->
+    <template id="panels-src">
+      <!-- 0 搜 -->
+      <section class="panel" data-panel="0">
+        <h2>底层 1/4 · 搜（全平台按关键词搜）</h2>
+        <p class="lede">四个底层零件的第一件：给一个关键词，全平台把相关视频搜出来。后面盯爆款、挖需求都靠它供料。</p>
+        <div class="card">
+          <h3>关键词搜索</h3>
+          <div class="row">
+            <div class="grow2"><label class="f" for="inTrack">搜索关键词 / 知识赛道</label>
+              <input type="text" id="inTrack" value="AI 工具 / 智能体" /></div>
+            <div><label class="f" for="inCrowd">目标人群</label>
+              <input type="text" id="inCrowd" value="刚上班的年轻人" /></div>
+            <div><label class="f" for="inLen">目标时长</label>
+              <select id="inLen"><option value="30">30 秒</option><option value="45" selected>45 秒</option><option value="60">60 秒</option><option value="90">90 秒</option></select></div>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="btnTopics" type="button">按关键词搜候选</button>
+          </div>
+          <p class="hint">候选是按赛道＋人群＋时长在本地拼的草稿，不是实时热榜；定稿前自己再去抖音热榜核一遍热度。真跑时用 douyin-open-cli 按关键词批量搜，再把结果贴回来。</p>
+        </div>
+        <div class="card">
+          <h3>搜索结果（点一条定为本期选题）</h3>
+          <div class="topic-list" id="topicList"></div>
+        </div>
+      </section>
+
+      <!-- 1 数据 -->
+      <section class="panel" data-panel="1">
+        <h2>底层 2/4 · 数据（单条视频数据）</h2>
+        <p class="lede">给一条视频，拿到它的点赞、收藏、转发、评论四个数。没有这四个数，盯爆款和干货指数都算不出来。</p>
+        <div class="card">
+          <h3>单条视频四项数据</h3>
+          <label class="f" for="dataLink">视频链接 / 标题</label>
+          <input type="text" id="dataLink" placeholder="粘贴一条视频的链接或标题" />
+          <div class="row">
+            <div><label class="f" for="dataLikes">点赞</label><input type="number" id="dataLikes" min="0" placeholder="0" /></div>
+            <div><label class="f" for="dataFavs">收藏</label><input type="number" id="dataFavs" min="0" placeholder="0" /></div>
+            <div><label class="f" for="dataShares">转发</label><input type="number" id="dataShares" min="0" placeholder="0" /></div>
+            <div><label class="f" for="dataComments">评论</label><input type="number" id="dataComments" min="0" placeholder="0" /></div>
+          </div>
+          <div class="actions"><button class="btn primary" id="btnDryCalc" type="button">算干货指数（收藏 ÷ 点赞）</button></div>
+          <p class="hint" id="dryHint">干货指数 = 收藏 ÷ 点赞。收藏快到点赞的七成（≥ 0.7），就是干货型爆款，值得优先拆。</p>
+        </div>
+      </section>
+
+      <!-- 2 逐字稿 -->
+      <section class="panel" data-panel="2">
+        <h2>底层 3/4 · 逐字稿（含画面描述）</h2>
+        <p class="lede">把一条视频转成文字：口播逐字稿一句不落，每段还带画面描述——画面里出现了什么、镜头怎么动。拆爆款的钩子库和分镜库都从这里取料。</p>
+        <div class="card">
+          <h3>取逐字稿</h3>
+          <label class="f" for="transLink">视频链接 / 标题</label>
+          <input type="text" id="transLink" placeholder="粘贴要转写的那条视频" />
+          <label class="f" for="transText">逐字稿（真跑时由 CLI 转写后贴回这里；先看一段样例格式）</label>
+          <textarea id="transText" rows="7">00:00 口播：AI 不是记性差，是它的记事本就这么大。｜画面：黑屏白字逐字打出代码，镜头不动。
+00:06 口播：这个记事本叫上下文窗口，写满了前面的就被挤掉。｜画面：三根数据柱依次升高，数字滚动。
+00:14 口播：所以长对话要时不时总结一下。｜画面：终端里跑出一条总结命令，打勾。</textarea>
+          <p class="hint">格式固定成「时间戳 + 口播 + ｜画面：描述」，拆爆款时：前三句进钩子库，画面描述反推分镜库。</p>
+        </div>
+      </section>
+
+      <!-- 3 评论 -->
+      <section class="panel" data-panel="3">
+        <h2>底层 4/4 · 评论（读别人视频评论区）</h2>
+        <p class="lede">读别人视频的评论区：高赞评论、反复出现的提问、求带和问价的声音，都在这里先过一遍，挖需求直接用。</p>
+        <div class="card">
+          <h3>评论区原文</h3>
+          <label class="f" for="cmtText">评论（真跑时由 CLI 拉取后贴回；一行一条）</label>
+          <textarea id="cmtText" rows="7" placeholder="例：&#10;求带，新手怎么入门？&#10;这个怎么收费的？&#10;讲得太干了，收藏了">求带，新手怎么入门？
+这个怎么收费的？
+讲得太干了，收藏了
+小白怎么入门啊，第一步做啥？</textarea>
+          <div class="actions"><button class="btn primary" id="btnCmtCount" type="button">数一数需求词出现几次</button></div>
+          <p class="hint" id="cmtHint">重点数三类词：「求带」「怎么收费」「怎么入门」。数完去「挖需求」出选品单。</p>
+        </div>
+      </section>
+
+      <!-- 4 盯爆款 -->
+      <section class="panel" data-panel="4">
+        <h2>模块 1 · 盯爆款</h2>
+        <p class="lede">底层零件的第一个组合：搜 + 数据定时跑起来，专盯刚冒头、刚起飞的干货爆款。</p>
+        <div class="card">
+          <h3>① 爆款雷达</h3>
+          <p>每天定时搜一批固定关键词，跟昨天搜到的比一遍，只推今天新冒出来的，老面孔不重复推。</p>
+          <label class="f" for="radarKw">雷达关键词（一行一个）</label>
+          <textarea id="radarKw" rows="3">AI 工具
+智能体
+口播剪辑</textarea>
+          <p class="hint">关键词先小量定 3–5 个；每天同一时间跑，对比昨天的名单，只留新增。</p>
+        </div>
+        <div class="card">
+          <h3>② 起飞预警</h3>
+          <p>把看好的视频先存下来，隔几小时查一次数据，算这段时间的增速；增速突然放大的，就是刚开始起飞的，立刻推给你。</p>
+          <ul class="check-list">
+            <li>存下候选视频和第一次的赞 / 藏数，记好时间。</li>
+            <li>隔 3–6 小时复查一次，用「数据」零件再拉一遍。</li>
+            <li>增速 =（这次 − 上次）÷ 间隔小时；明显高于它平时水平就预警。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>③ 干货指数</h3>
+          <p>收藏 ÷ 点赞。普通视频收藏远低于点赞；收藏快到点赞七成（≥ 0.7）的，说明大家是当资料存的，就是干货，优先拆、优先仿结构。在「数据」面板填赞和藏，一键就算。</p>
+          <div class="actions"><button class="btn" type="button" data-goto-panel="1">去填数据算指数 →</button></div>
+        </div>
+      </section>
+
+      <!-- 5 拆爆款 -->
+      <section class="panel" data-panel="5">
+        <h2>模块 2 · 拆爆款</h2>
+        <p class="lede">把盯到的爆款拆成能复用的三件套：开头公式、拍摄清单、填空模板。</p>
+        <div class="card">
+          <h3>① 钩子库</h3>
+          <p>批量拿头部视频的逐字稿，只留前三句，别的不要。攒多了，开头公式自己就浮出来了：先抛结论、先报数字、先戳痛点。</p>
+          <ul class="check-list">
+            <li>每条只存前三句 + 它的数据（赞 / 藏）。</li>
+            <li>按公式归类：反常识结论型、数字冲击型、痛点提问型。</li>
+            <li>写新稿时先翻钩子库，借公式不借原话。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>② 分镜库</h3>
+          <p>拿逐字稿里的画面描述，反推成拍摄清单：一镜拍什么、屏幕放什么、动效用哪种。拆完存进库，自己拍时照单执行。</p>
+        </div>
+        <div class="card">
+          <h3>③ 脚本模板 ＋ 对标拆解</h3>
+          <p>把一条爆款拆成 10 段填空模板：钩子 1 段、讲清机制 4 段、例子 3 段、对比 1 段、结尾动作 1 段。换个赛道，把空填上就能套。</p>
+          <label class="f" for="bmLink">对标视频（标题或链接，自己去抖音找一条同赛道高完播的）</label>
+          <input type="text" id="bmLink" placeholder="例：某账号《3 分钟讲清上下文窗口》" />
+          <div class="row">
+            <div><label class="f" for="bmHook">它的开头钩子（前 3 秒说了什么）</label>
+              <input type="text" id="bmHook" placeholder="例：先抛一个反常识结论" /></div>
+            <div><label class="f" for="bmStruct">中段结构（怎么一步步讲清的）</label>
+              <input type="text" id="bmStruct" placeholder="例：比喻 → 数字对比 → 现场演示" /></div>
+            <div><label class="f" for="bmEnd">结尾动作（让观众做了什么）</label>
+              <input type="text" id="bmEnd" placeholder="例：给一个当天能试的小实验" /></div>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="btnBmToScript" type="button">借这个结构，去写文案 →</button>
+          </div>
+          <p class="hint">只借结构，不抄词：钩子的说法、例子、结尾动作都换成自己的。拆解填好后，写文案时会自动带上。</p>
+        </div>
+      </section>
+
+      <!-- 6 挖需求 -->
+      <section class="panel" data-panel="6">
+        <h2>模块 3 · 挖需求</h2>
+        <p class="lede">评论区就是需求池：大家反复问的、愿意付费问的，就是下一个选品和下一批选题。</p>
+        <div class="card">
+          <h3>① 评论挖需求 → 选品单</h3>
+          <p>拉头部视频的评论，数三类词出现多少次：「求带」「怎么收费」「怎么入门」。哪个词最密、围着哪个产品问，就把哪个写进选品单。</p>
+          <div class="actions"><button class="btn" type="button" data-goto-panel="3">先去评论面板数词 →</button></div>
+        </div>
+        <div class="card">
+          <h3>② 选品验热度</h3>
+          <p>上架一个商品之前，先搜它的商品词，看近 7 天冒出来多少条新视频：新视频在变多，说明热度在涨；一条都没有，先别上。</p>
+          <label class="f" for="prodKw">商品词</label>
+          <input type="text" id="prodKw" placeholder="例：AI 口播课 / 剪辑模板包" />
+          <p class="hint">用「搜」按商品词搜，只看近 7 天的新视频数量和它们的数据，别看老视频的总量。</p>
+        </div>
+        <div class="card">
+          <h3>③ 评论变选题</h3>
+          <p>评论区的高赞提问，一条就是一期选题：问题是观众自己提的，拍出来天然有人看。挑点赞最高、还没人讲透的那个问题，定为下一条。</p>
+        </div>
+      </section>
+
+      <!-- 2 文案 -->
+      <section class="panel" data-panel="7">
+        <h2>做视频 1 · AI 文案（豆包）</h2>
+        <p class="lede">口播稿按「钩子 → 讲清一个点 → 落到能立刻做的动作」写，一条视频只讲一件事。</p>
+        <div class="card">
+          <h3>口播稿</h3>
+          <label class="f" for="scriptText">全文（在模型设置里填了 Ark Key 后，可用豆包按这个结构出稿；这里先放可直接改的草稿）</label>
+          <textarea id="scriptText" rows="9"></textarea>
+          <div class="actions">
+            <span class="count" id="scriptCount"></span>
+            <button class="btn" id="btnDraft" type="button">套结构生成草稿</button>
+            <button class="btn primary" id="btnToScenes" type="button">按句拆分镜 →</button>
+          </div>
+          <p class="hint">「套结构生成草稿」是本地模板拼装，不冒充豆包出稿；「按句拆分镜」会覆盖拆分镜步的现有分镜。</p>
+        </div>
+        <div class="card">
+          <h3>发稿前六问（自查）</h3>
+          <ul class="check-list">
+            <li>选题反常识吗？标题有没有意外感？</li>
+            <li>开头三句留得住人吗？</li>
+            <li>每段都有具体细节，不是空话？</li>
+            <li>关键结论有出处或例子撑着？</li>
+            <li>结尾给了一个能立刻做的动作？</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 3 分镜 -->
+      <section class="panel" data-panel="8">
+        <h2>做视频 2 · 拆分镜</h2>
+        <p class="lede">一镜一句口播。每镜定三件事：说什么、屏幕上放什么代码、用哪种动效。点任意一镜，右侧预览切到那一镜。</p>
+        <div id="sceneList"></div>
+        <div class="actions">
+          <button class="btn" id="btnAddScene" type="button">＋ 加一镜</button>
+        </div>
+      </section>
+
+      <!-- 4 动效 -->
+      <section class="panel" data-panel="9">
+        <h2>做视频 3 · 代码动效剪辑</h2>
+        <p class="lede">给当前分镜选动效模板，右侧预览立刻换。知识口播不用花哨转场，动效只干一件事：帮观众看懂。</p>
+        <div class="card">
+          <h3>动效模板（应用到当前分镜：<span id="fxSceneName">分镜 1</span>）</h3>
+          <div class="tpl-grid" id="tplGrid"></div>
+        </div>
+        <div class="card">
+          <h3>剪辑节奏</h3>
+          <ul class="check-list">
+            <li>代码逐字打出来，速度跟口播语速对齐，别抢话。</li>
+            <li>一镜只动一个元素：要么代码动，要么数字动。</li>
+            <li>关键结论出现的那一帧，动效停半秒再走。</li>
+            <li>字幕常驻底部，代码区不遮字幕。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 5 生图 -->
+      <section class="panel" data-panel="10">
+        <h2>做视频 4 · 生图素材（Seedream 5.5）</h2>
+        <p class="lede">封面和每镜的配图走 Seedream 5.5（火山方舟 <span class="mono">doubao-seedream-5-5-261028</span>），和豆包共用一个 Ark Key。没填 Key 时只出提示词，复制去即梦／方舟控制台一样能用。</p>
+        <div class="card">
+          <h3>当前分镜配图提示词</h3>
+          <label class="f" for="imgPrompt">提示词（中文写清主体、构图、配色；图里不要文字，标题后期加）</label>
+          <textarea id="imgPrompt" rows="4"></textarea>
+          <div class="row">
+            <div><label class="f" for="imgSize">出图尺寸</label>
+              <select id="imgSize"><option value="1728x2304">竖版封面 1728×2304</option><option value="1440x2560" selected>竖屏满幅 1440×2560</option><option value="2048x2048">方图 2048×2048</option></select></div>
+            <div><label class="f" for="imgCount">张数</label>
+              <select id="imgCount"><option>1</option><option selected>2</option><option>4</option></select></div>
+          </div>
+          <div class="actions">
+            <button class="btn" id="btnCopyPrompt" type="button">复制提示词</button>
+            <button class="btn primary" id="btnGenImg" type="button">用 Seedream 5.5 生成</button>
+          </div>
+          <p class="hint" id="imgHint"></p>
+          <div class="topic-list" id="imgJobs"></div>
+        </div>
+      </section>
+
+      <!-- 6 配音 -->
+      <section class="panel" data-panel="11">
+        <h2>做视频 5 · 口播配音（豆包语音）</h2>
+        <p class="lede">文案和画面定了，再配音：逐镜生成，语速跟动效步的节奏对齐。配音走豆包语音合成，和文本、生图共用 Ark Key。</p>
+        <div class="card">
+          <h3>声音设置</h3>
+          <div class="row">
+            <div><label class="f" for="dubVoice">音色</label>
+              <select id="dubVoice"><option value="沉稳男声">沉稳男声（知识讲解）</option><option value="清亮女声">清亮女声</option><option value="年轻男声">年轻男声（快节奏）</option></select></div>
+            <div><label class="f" for="dubSpeed">语速</label>
+              <select id="dubSpeed"><option value="0.95">稍慢 0.95×（讲清概念）</option><option value="1" selected>正常 1.0×</option><option value="1.1">稍快 1.1×（赶节奏）</option></select></div>
+            <div><label class="f" for="dubStyle">情绪</label>
+              <select id="dubStyle"><option>平稳讲解</option><option>带点悬念</option><option>干脆利落</option></select></div>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="btnDubAll" type="button">逐镜生成配音清单</button>
+          </div>
+          <p class="hint" id="dubHint"></p>
+        </div>
+        <div class="card">
+          <h3>逐镜配音（时长按口播字数估，和分镜时长对不上就在这里先发现）</h3>
+          <div id="dubList"><p class="empty">还没生成。点上面按钮，按当前分镜逐镜排配音。</p></div>
+        </div>
+      </section>
+
+      <!-- 7 确认门 -->
+      <section class="panel" data-panel="12">
+        <h2>做视频 6 · 三道确认门</h2>
+        <p class="lede">渲染最贵，别让没过审的分镜去烧 MAGI-2 的钱。三道门全过，渲染步才放行。</p>
+        <div class="card" id="gateCard"></div>
+      </section>
+
+      <!-- 8 渲染 -->
+      <section class="panel" data-panel="13">
+        <h2>做视频 7 · 视频渲染（MAGI-2）</h2>
+        <p class="lede">MAGI-2 出 1080p、4–30 秒片段，按秒计费 $0.08/秒；整片由各分镜片段拼成。官方充值暂停，走第三方通道。</p>
+        <div class="card">
+          <h3>渲染参数</h3>
+          <dl class="kv">
+            <dt>通道</dt><dd id="kvProvider">WaveSpeed</dd>
+            <dt>分镜数</dt><dd id="kvScenes">0</dd>
+            <dt>总时长</dt><dd id="kvDur">0s</dd>
+            <dt>预估费用</dt><dd id="kvCost">$0.00（$0.08/秒）</dd>
+            <dt>确认门</dt><dd id="kvGates">0 / 3 已过</dd>
+          </dl>
+          <div class="actions">
+            <button class="btn primary" id="btnRender" type="button">加入渲染队列</button>
+          </div>
+          <p class="hint" id="renderHint"></p>
+        </div>
+        <div class="card">
+          <h3>渲染队列</h3>
+          <div id="queueList"><p class="empty">队列是空的。三道确认门全过后，把整片加进来。</p></div>
+        </div>
+      </section>
+
+      <!-- 9 发布 -->
+      <section class="panel" data-panel="14">
+        <h2>做视频 8 · 发布确认</h2>
+        <p class="lede">成片渲好别急着发：标题、封面、话题先在这里定稿，再复制发布包去抖音粘贴。这个页面不替你发，发布动作永远你自己点。</p>
+        <div class="card">
+          <h3>发布包</h3>
+          <label class="f" for="pubTitle">发布标题（带钩子，别只写知识点名称）</label>
+          <input type="text" id="pubTitle" placeholder="例：AI 不是记性差，是记事本太小" />
+          <label class="f" for="pubTags">话题标签（空格隔开，3–5 个）</label>
+          <input type="text" id="pubTags" placeholder="例：AI工具 智能体 知识分享" />
+          <label class="f" for="pubCover">封面文案（一行大字，和生图步封面图配套）</label>
+          <input type="text" id="pubCover" placeholder="例：AI 为什么总忘事？" />
+          <ul class="check-list">
+            <li>封面图已出（生图步），大字不挡主体。</li>
+            <li>标题和口播第一句对得上，点进来不落差。</li>
+            <li>发布时间避开自己账号的历史低谷时段。</li>
+          </ul>
+          <div class="actions">
+            <button class="btn" id="btnCopyPub" type="button">复制发布包</button>
+            <button class="btn primary" id="btnPubDone" type="button">记录已发布 → 去复盘</button>
+          </div>
+          <p class="hint" id="pubHint"></p>
+        </div>
+      </section>
+
+      <!-- 10 复盘 -->
+      <section class="panel" data-panel="15">
+        <h2>做视频 9 · 复盘 · 自我改进</h2>
+        <p class="lede">发完 24 小时回填数据，只改一个变量再发下一条——一次改三处，等于没复盘。</p>
+        <div class="card">
+          <h3>本条数据</h3>
+          <div class="row">
+            <div><label class="f" for="rvViews">播放量</label><input type="number" id="rvViews" min="0" placeholder="0" /></div>
+            <div><label class="f" for="rvFinish">完播率 %</label><input type="number" id="rvFinish" min="0" max="100" placeholder="0" /></div>
+            <div><label class="f" for="rvLikes">点赞</label><input type="number" id="rvLikes" min="0" placeholder="0" /></div>
+            <div><label class="f" for="rvComments">评论</label><input type="number" id="rvComments" min="0" placeholder="0" /></div>
+          </div>
+          <label class="f" for="rvNote">评论区最常问的一句 / 自己的观察</label>
+          <textarea id="rvNote" rows="3" placeholder="例：好多人问长对话怎么办，下一条可以接着讲这个。"></textarea>
+          <div class="actions">
+            <button class="btn primary" id="btnReview" type="button">生成下一条改进清单</button>
+          </div>
+        </div>
+        <div class="card" id="reviewOut" style="display:none">
+          <h3>下一条只改这些</h3>
+          <ul class="check-list" id="reviewList"></ul>
+        </div>
+      </section>
+
+      <!-- 16 管自己号 -->
+      <section class="panel" data-panel="16">
+        <h2>模块 4 · 管自己号</h2>
+        <p class="lede">前面三模块管别人，这一模块管自己：发完盯数据、作品攒成自己的语料、收藏变成自己的知识库。</p>
+        <div class="card">
+          <h3>① 发布后体检</h3>
+          <p>发完别凭感觉：1 小时、6 小时、24 小时各记一次数据，跟自己以前的视频比——比自己，不比别人。</p>
+          <div class="row">
+            <div><label class="f" for="chk1h">发布 1 小时（播放 / 赞）</label><input type="text" id="chk1h" placeholder="例：1200 / 45" /></div>
+            <div><label class="f" for="chk6h">发布 6 小时（播放 / 赞）</label><input type="text" id="chk6h" placeholder="例：8600 / 320" /></div>
+            <div><label class="f" for="chk24h">发布 24 小时（播放 / 赞）</label><input type="text" id="chk24h" placeholder="例：31000 / 1100" /></div>
+          </div>
+          <p class="hint">三个时间点都记完，再去复盘步下结论；只看 24 小时一个数，看不出是开头不行还是中段掉人。</p>
+        </div>
+        <div class="card">
+          <h3>② 作品归档</h3>
+          <p>自己发过的作品，文案全部导出来，建成个人语料库：以后写稿先搜自己的库，哪种钩子在自己号上真跑出来过，一翻就知道。顶部「导出文案＋分镜」导出的就是归档文件。</p>
+        </div>
+        <div class="card">
+          <h3>③ 收藏夹变知识库</h3>
+          <p>收藏过的视频别躺在收藏夹里吃灰：逐条转成文字（用「逐字稿」零件），按主题归好类，收藏夹就变成能搜、能引用的知识库。</p>
+          <ul class="check-list">
+            <li>按主题建夹：钩子、分镜、选品、评论话术。</li>
+            <li>每条收藏转文字后，补一句「我为什么存它」。</li>
+            <li>写稿和做日报时，先查这个库再上网搜。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 17 日报周报 -->
+      <section class="panel" data-panel="17">
+        <h2>组合 · 日报 / 周报</h2>
+        <p class="lede">四个模块拼起来加个定时，就是成品：日报每天早上自动生成，周报把日报攒起来，能直接放社群。</p>
+        <div class="card">
+          <h3>① 赛道日报（每天早上自动生成）</h3>
+          <p>日报 = 盯爆款（昨夜新爆款 + 起飞预警 + 干货指数榜）＋ 拆爆款（新沉淀的钩子）＋ 挖需求（评论区新需求）＋ 管自己号（自己昨天的体检数据），四块拼成一页。</p>
+          <label class="f" for="dailyText">今日日报（点生成，按当前工作台内容拼一版草稿）</label>
+          <textarea id="dailyText" rows="8" placeholder="点下面按钮生成草稿，再改成你的口径"></textarea>
+          <div class="actions">
+            <button class="btn primary" id="btnDaily" type="button">生成今日日报草稿</button>
+            <button class="btn" id="btnCopyDaily" type="button">复制日报</button>
+          </div>
+          <p class="hint">定时跑的前提是 CLI 那边先小量试通；页面里生成的是草稿，不冒充已自动推送。</p>
+        </div>
+        <div class="card">
+          <h3>② 赛道周报（可放社群）</h3>
+          <p>一周的日报攒成周报：本周新爆款 Top、本周干货指数榜、评论区需求变化、自己号一周体检汇总。删掉内部备注，就是能放进社群的版本。</p>
+          <ul class="check-list">
+            <li>每天的日报原样存档，周末不重新编。</li>
+            <li>周报只留结论和榜单，不放未核实的数字。</li>
+            <li>发社群前，把涉及别人的原话改成转述。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 18 限制 -->
+      <section class="panel" data-panel="18">
+        <h2>使用限制（先看清）</h2>
+        <p class="lede">这套拼法基于抖音官方 CLI，它现在还是实验性的。下面几条是硬限制，绕不过去，别在这些地方浪费时间。</p>
+        <div class="card">
+          <h3>现在做不到的</h3>
+          <ul class="check-list">
+            <li>别人主页的作品列表看不了：只能按关键词搜、按单条视频取数，没法整页扒一个账号。</li>
+            <li>私信发不了：工具只读不发，任何私信、评论回复都得你自己在抖音里操作。</li>
+            <li>以图搜图现在用不了：有图想找同款视频这条路暂时断的，先用关键词搜代替。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>使用纪律</h3>
+          <ul class="check-list">
+            <li>官方实验性：接口和字段随时可能变，今天跑通不等于下周还通。</li>
+            <li>批量跑之前先小量试：先 1 个关键词、1 条视频跑通全流程，再放量。</li>
+            <li>数据只做参考：赞藏转评以抖音 App 里看到的为准，对不上时以 App 为准。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 模型设置 -->
+      <section class="panel" data-panel="19">
+        <h2>模型设置</h2>
+        <p class="lede">Key 只在这一个页面里用，不上传、不保存；关掉页面就没了。别把 Key 发到聊天里。</p>
+        <div class="card">
+          <h3>火山方舟 Ark Key（豆包文本 ＋ Seedream 5.5 共用）</h3>
+          <label class="f" for="arkKey">Ark API Key</label>
+          <input type="password" id="arkKey" autocomplete="off" placeholder="在火山方舟控制台创建，只填一次" />
+          <dl class="kv" style="margin-top:10px">
+            <dt>文本模型</dt><dd>豆包（火山方舟）</dd>
+            <dt>生图模型</dt><dd class="mono" style="font-size:12.5px">doubao-seedream-5-5-261028</dd>
+            <dt>状态</dt><dd id="arkState">未填写</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>MAGI-2 视频 Key</h3>
+          <label class="f" for="magiProvider">接入通道</label>
+          <select id="magiProvider">
+            <option value="WaveSpeed">WaveSpeed</option>
+            <option value="Higgsfield">Higgsfield</option>
+            <option value="BeatAPI">BeatAPI</option>
+          </select>
+          <label class="f" for="magiKey">通道 API Key</label>
+          <input type="password" id="magiKey" autocomplete="off" placeholder="在所选通道的控制台创建" />
+          <dl class="kv" style="margin-top:10px">
+            <dt>模型</dt><dd>MAGI-2（1080p，4–30 秒/段）</dd>
+            <dt>计费</dt><dd>$0.08 / 秒</dd>
+            <dt>状态</dt><dd id="magiState">未填写</dd>
+          </dl>
+          <p class="hint">MAGI-2 官方充值目前暂停，本地整机跑 Preview 需要 8 张 Hopper 级显卡，不现实，所以走第三方通道。</p>
+        </div>
+      </section>
+    </template>
+
+    <script>
+      // Surface any startup failure inside the page (in the boot note) instead
+      // of leaving a blank page behind.
+      window.addEventListener('error', function(e){
+        var n = document.getElementById('bootNote');
+        if (n) {
+          n.className = 'boot-note err';
+          n.textContent = '页面启动时出错：' + (e.message || '未知错误') + '。请把页面关掉重新打开一次；还不行就把这行字截图发回来。';
+          n.style.display = 'block';
+        }
+      });
+
+      // mount panels from template
+      document.getElementById('stage').appendChild(
+        document.getElementById('panels-src').content.cloneNode(true));
+
+      var TEMPLATES = {
+        typewriter: { name: '打字机代码', desc: '代码逐字打出，跟口播同步' },
+        bars:       { name: '数据柱状',   desc: '几个数字一比就懂' },
+        timeline:   { name: '时间线',     desc: '步骤、历程、版本演进' },
+        terminal:   { name: '终端日志',   desc: '命令跑起来，像真在操作' },
+        formula:    { name: '公式推导',   desc: '一步一步把公式拆开' },
+        counter:    { name: '数字滚动',   desc: '一个大数字砸出冲击力' }
+      };
+
+      var STEPS = [
+        { name: '搜', model: '底层零件 1/4 · 全平台按关键词搜', subs: ['给关键词，全平台搜视频', '按赛道词批量搜', '结果定一条为本期选题'] },
+        { name: '数据', model: '底层零件 2/4 · 单条视频数据', subs: ['点赞数', '收藏数', '转发数', '评论数'] },
+        { name: '逐字稿', model: '底层零件 3/4 · 含画面描述', subs: ['口播逐字稿全文', '每段带画面描述', '按时间戳分段'] },
+        { name: '评论', model: '底层零件 4/4 · 读别人评论区', subs: ['拉头部视频评论', '看高赞评论', '标记提问与需求词'] },
+        { name: '盯爆款', model: '模块 1 · 搜＋数据定时跑', subs: ['爆款雷达：每天定时搜关键词，跟昨天比，只推新冒出来的', '起飞预警：视频存下隔几小时复查，算增速抓刚起飞的', '干货指数：收藏÷点赞，快到七成就是干货'] },
+        { name: '拆爆款', model: '模块 2 · 拆成能复用的三件套', subs: ['钩子库：逐字稿只留前三句，沉淀开头公式', '分镜库：画面描述反推拍摄清单', '脚本模板：拆成 10 段填空，换赛道直接套'] },
+        { name: '挖需求', model: '模块 3 · 从评论里挖', subs: ['评论挖需求：数「求带/怎么收费/怎么入门」，得出选品单', '选品验热度：搜商品词，看近 7 天冒出多少新视频', '评论变选题：高赞提问一条做一期'] },
+        { name: 'AI 文案', model: '做视频 · 豆包 · 火山方舟', subs: ['钩子：前 3 句留人', '正文：只讲一个点', '结尾：给一个立刻能做的动作', '发稿前六问自查'] },
+        { name: '拆分镜', model: '做视频 · 一镜一句口播', subs: ['按句切分镜', '每镜定口播词', '每镜定屏幕代码', '每镜定时长'] },
+        { name: '代码动效剪辑', model: '做视频 · 6 种动效模板', subs: ['选动效模板', '代码跟语速对齐', '关键帧停半秒', '字幕不被遮挡'] },
+        { name: '生图素材', model: '做视频 · Seedream 5.5', subs: ['封面提示词', '每镜配图提示词', '尺寸与张数', '图内不放文字'] },
+        { name: '口播配音', model: '做视频 · 豆包语音合成', subs: ['选音色与语速', '逐镜生成配音', '配音时长对分镜时长', '钩子句加重语气'] },
+        { name: '三道确认门', model: '做视频 · 不过审不渲染', subs: ['门 1：文案事实核对', '门 2：分镜与动效核对', '门 3：费用确认'] },
+        { name: '视频渲染', model: '做视频 · MAGI-2 · $0.08/秒', subs: ['选接入通道', '按镜生成片段', '拼成片 · 加字幕', '导出 1080p'] },
+        { name: '发布确认', model: '做视频 · 发布包定稿再发', subs: ['标题带钩子', '封面文案配封面图', '话题标签 3–5 个', '复制发布包去抖音发'] },
+        { name: '复盘 · 自我改进', model: '做视频 · 发完 24h 回填', subs: ['回填播放数据', '看完播率掉点', '只改一个变量', '经验写进下一条'] },
+        { name: '管自己号', model: '模块 4 · 发完之后管自己', subs: ['发布后体检：1h / 6h / 24h 各记一次，跟自己以前比', '作品归档：文案全导出，建个人语料库', '收藏夹变知识库：收藏转文字，按主题归好'] },
+        { name: '日报 · 周报', model: '组合 · 四模块拼起来＋定时', subs: ['日报：四模块拼起来，每天早上自动生成赛道日报', '周报：日报攒成周报，可放社群'] },
+        { name: '使用限制', model: '官方实验性 · 先小量试', subs: ['别人主页作品列表看不了', '私信发不了', '以图搜图现在用不了', '批量跑之前先小量试'] },
+        { name: '模型设置', model: 'Key 只填一次', subs: ['Ark Key：豆包＋Seedream 共用', 'MAGI-2 通道 Key', 'Key 不保存、关页即清'] }
+      ];
+
+      var state = {
+        step: 0,
+        cur: 0,
+        playing: false,
+        playTimer: null,
+        typed: 0,
+        topicsPicked: -1,
+        gates: [false, false, false],
+        queue: [],
+        imgJobs: [],
+        dubJobs: [],
+        published: false,
+        scenes: [
+          { say: 'AI 不是记性差，是它的记事本就这么大。', code: 'const memory = [];\n// 每聊一句，就往里塞一句', tpl: 'typewriter', dur: 6, img: '极简插画风，一本摊开的小记事本，页面快写满了，旁边放着一支笔，暖橙色配深灰，留白多，画面里不要任何文字' },
+          { say: '这个记事本叫上下文窗口，写满了，前面的就被挤掉。', code: 'window = 128_000 tokens\n塞满 → 最早的内容被挤出', tpl: 'bars', dur: 8, img: '极简插画风，三个高度不同的玻璃杯往里倒水，最大的一个已经溢出，蓝绿色配暖橙，留白多，画面里不要任何文字' },
+          { say: '所以长对话要时不时总结一下，把重点重新说一遍。', code: '$ summarize --keep key-points\n✓ 重点已置顶，不会被挤掉', tpl: 'terminal', dur: 7, img: '极简插画风，一张便利贴被图钉钉在墙上最显眼的位置，暖黄色便利贴，深灰背景，留白多，画面里不要任何文字' }
+        ]
+      };
+
+      var DEFAULT_SCRIPT = 'AI 不是记性差，是它的记事本就这么大。\n这个记事本叫上下文窗口，写满了，前面的就被挤掉。\n所以长对话要时不时总结一下，把重点重新说一遍。\n今天就试一次：聊长了，让它先总结，再继续。';
+
+      function $(id){ return document.getElementById(id); }
+      function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      var toastTimer = null;
+      function toast(msg){
+        var t = $('toast'); t.textContent = msg; t.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+      }
+      function totalDur(){ return state.scenes.reduce(function(a,s){ return a + (Number(s.dur)||0); }, 0); }
+      function totalWords(){ return state.scenes.reduce(function(a,s){ return a + String(s.say||'').length; }, 0); }
+      function cost(){ return totalDur() * 0.08; }
+      function gatesPassed(){ return state.gates.filter(Boolean).length; }
+
+      /* ---------- nav ---------- */
+      function renderNav(){
+        var html = '';
+        STEPS.forEach(function(st, i){
+          var cls = 'step' + (i === state.step ? ' open current' : '');
+          var stateTag = '';
+          if (i === 12) stateTag = '<span class="step-state' + (gatesPassed() === 3 ? ' done' : '') + '">' + gatesPassed() + '/3</span>';
+          else if (i === 11 && state.dubJobs.length) stateTag = '<span class="step-state">' + state.dubJobs.length + ' 镜</span>';
+          else if (i === 13 && state.queue.length) stateTag = '<span class="step-state">' + state.queue.length + ' 条</span>';
+          else if (i === 14 && state.published) stateTag = '<span class="step-state done">已发</span>';
+          else if (i === state.step) stateTag = '<span class="step-state now">当前</span>';
+          html += '<div class="' + cls + '">'
+            + '<button type="button" class="step-btn" data-goto="' + i + '">'
+            + '<span class="step-num">' + (i === 19 ? '⚙' : (i + 1)) + '</span>'
+            + '<span class="step-name">' + esc(st.name) + '<span class="step-model">' + esc(st.model) + '</span></span>'
+            + stateTag + '</button>'
+            + '<ul class="subs">' + st.subs.map(function(s, j){ return '<li' + (j === 0 ? ' class="hot"' : '') + '>' + esc(s) + '</li>'; }).join('') + '</ul>'
+            + '</div>';
+        });
+        $('navSteps').innerHTML = html;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function(b){
+          b.addEventListener('click', function(){ goStep(Number(b.getAttribute('data-goto'))); });
+        });
+      }
+      function goStep(i){
+        state.step = i;
+        Array.prototype.forEach.call(document.querySelectorAll('.panel'), function(p){
+          p.classList.toggle('active', Number(p.getAttribute('data-panel')) === i);
+        });
+        renderNav(); refreshStats();
+        if (window.innerWidth < 900) { $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      }
+
+      /* ---------- toolbar stats ---------- */
+      function refreshStats(){
+        $('statScenes').textContent = state.scenes.length;
+        $('statDur').textContent = totalDur() + 's';
+        $('statWords').textContent = totalWords();
+        $('statCost').textContent = '$' + cost().toFixed(2);
+        $('kvScenes').textContent = state.scenes.length;
+        $('kvDur').textContent = totalDur() + 's';
+        $('kvCost').textContent = '$' + cost().toFixed(2) + '（$0.08/秒）';
+        $('kvGates').textContent = gatesPassed() + ' / 3 已过';
+        $('kvProvider').textContent = $('magiProvider').value;
+      }
+
+      /* ---------- step 1: topics ---------- */
+      var TOPIC_PATTERNS = [
+        { t: '为什么 AI 聊着聊着就「忘了」你说的话', d: '从上下文窗口讲起，一个比喻讲清', tag: '反常识' },
+        { t: '提示词写得越长，AI 反而越笨？', d: '信息密度比长度重要，给对比例子', tag: '对比' },
+        { t: '让 AI 先总结再回答，准确率差多少', d: '同一个问题两种问法，现场对比', tag: '实测' },
+        { t: '普通人用 Agent，先自动化哪一件事', d: '不讲概念，只给一个当天能跑通的例子', tag: '落地' }
+      ];
+      function renderTopics(){
+        var track = $('inTrack').value.trim() || 'AI';
+        var crowd = $('inCrowd').value.trim() || '新手';
+        $('topicList').innerHTML = TOPIC_PATTERNS.map(function(tp, i){
+          return '<button type="button" class="topic' + (state.topicsPicked === i ? ' picked' : '') + '" data-topic="' + i + '">'
+            + '<span style="flex:1"><span class="t">' + esc(tp.t) + '</span><br /><span class="d">' + esc(tp.d) + ' · 赛道：' + esc(track) + ' · 人群：' + esc(crowd) + '</span></span>'
+            + '<span class="tag">' + esc(tp.tag) + '</span></button>';
+        }).join('');
+        Array.prototype.forEach.call(document.querySelectorAll('[data-topic]'), function(b){
+          b.addEventListener('click', function(){
+            state.topicsPicked = Number(b.getAttribute('data-topic'));
+            $('projTitle').value = TOPIC_PATTERNS[state.topicsPicked].t;
+            renderTopics(); toast('选题已定：' + TOPIC_PATTERNS[state.topicsPicked].t);
+          });
+        });
+      }
+
+      /* ---------- step 2: script ---------- */
+      function refreshScriptCount(){
+        var v = $('scriptText').value;
+        $('scriptCount').textContent = v.replace(/\s/g,'').length + ' 字 · 约 ' + Math.max(1, Math.round(v.replace(/\s/g,'').length / 4.2)) + ' 秒口播';
+      }
+      function splitScenes(){
+        var lines = $('scriptText').value.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+        if (!lines.length) { toast('先写点文案再拆分镜'); return; }
+        var tpls = ['typewriter','bars','terminal','formula','counter','timeline'];
+        state.scenes = lines.map(function(line, i){
+          return { say: line, code: '// ' + line.slice(0, 18) + '\n// 在这里改屏幕上出现的代码', tpl: tpls[i % tpls.length], dur: Math.max(4, Math.round(line.length / 4.2)), img: '' };
+        });
+        state.cur = 0; state.typed = 0; state.dubJobs = [];
+        renderScenes(); renderPreview(); refreshStats(); renderDub(); goStep(8);
+        toast('已拆成 ' + state.scenes.length + ' 镜，去逐镜改代码和动效');
+      }
+
+      /* ---------- step 3: storyboard ---------- */
+      function renderScenes(){
+        var html = '';
+        state.scenes.forEach(function(s, i){
+          var opts = Object.keys(TEMPLATES).map(function(k){
+            return '<option value="' + k + '"' + (s.tpl === k ? ' selected' : '') + '>' + TEMPLATES[k].name + '</option>';
+          }).join('');
+          html += '<div class="scene-card' + (i === state.cur ? ' sel' : '') + '" data-scene="' + i + '">'
+            + '<div class="scene-head"><span class="no">分镜 ' + (i + 1) + '</span>'
+            + '<select data-f="tpl" aria-label="动效模板">' + opts + '</select>'
+            + '<span style="font-size:12.5px;color:var(--ink2)">时长</span><input type="number" data-f="dur" min="1" max="60" value="' + s.dur + '" aria-label="时长秒" /><span style="font-size:12.5px;color:var(--ink2)">秒</span>'
+            + '<span class="sp"></span>'
+            + '<button type="button" class="btn small" data-act="preview">预览这镜</button>'
+            + '<button type="button" class="btn small" data-act="del">删除</button></div>'
+            + '<div class="scene-body">'
+            + '<div><label class="f">口播词</label><textarea data-f="say" rows="3">' + esc(s.say) + '</textarea></div>'
+            + '<div><label class="f">屏幕代码 / 画面文字</label><textarea class="code" data-f="code" rows="3">' + esc(s.code) + '</textarea></div>'
+            + '<div class="wide"><label class="f">本镜生图提示词（生图步用）</label><textarea data-f="img" rows="2" placeholder="例：极简插画风，……画面里不要任何文字">' + esc(s.img || '') + '</textarea></div>'
+            + '</div></div>';
+        });
+        $('sceneList').innerHTML = html;
+        Array.prototype.forEach.call(document.querySelectorAll('.scene-card'), function(card){
+          var i = Number(card.getAttribute('data-scene'));
+          card.addEventListener('click', function(){ selectScene(i, false); });
+          Array.prototype.forEach.call(card.querySelectorAll('[data-f]'), function(inp){
+            inp.addEventListener('input', function(){
+              var f = inp.getAttribute('data-f');
+              state.scenes[i][f] = f === 'dur' ? Math.max(1, Number(inp.value) || 1) : inp.value;
+              if (i === state.cur) { state.typed = 0; renderPreview(); syncImgPanel(); }
+              refreshStats();
+            });
+            inp.addEventListener('click', function(e){ e.stopPropagation(); });
+          });
+          Array.prototype.forEach.call(card.querySelectorAll('[data-act]'), function(btn){
+            btn.addEventListener('click', function(e){
+              e.stopPropagation();
+              if (btn.getAttribute('data-act') === 'del') {
+                if (state.scenes.length <= 1) { toast('至少留一镜'); return; }
+                state.scenes.splice(i, 1);
+                state.dubJobs = []; renderDub();
+                state.cur = Math.min(state.cur, state.scenes.length - 1);
+                renderScenes(); renderPreview(); refreshStats(); syncImgPanel();
+              } else { selectScene(i, true); }
+            });
+          });
+        });
+      }
+      function selectScene(i, play){
+        state.cur = Math.max(0, Math.min(i, state.scenes.length - 1));
+        state.typed = 0;
+        Array.prototype.forEach.call(document.querySelectorAll('.scene-card'), function(c, j){
+          c.classList.toggle('sel', j === state.cur);
+        });
+        $('fxSceneName').textContent = '分镜 ' + (state.cur + 1);
+        renderTplGrid(); renderPreview(); syncImgPanel();
+        if (play) startPlay();
+      }
+
+      /* ---------- step 4: templates ---------- */
+      function renderTplGrid(){
+        var cur = state.scenes[state.cur];
+        $('tplGrid').innerHTML = Object.keys(TEMPLATES).map(function(k){
+          return '<button type="button" class="tpl' + (cur && cur.tpl === k ? ' picked' : '') + '" data-tpl="' + k + '">'
+            + '<span class="n">' + TEMPLATES[k].name + '</span><span class="d">' + TEMPLATES[k].desc + '</span></button>';
+        }).join('');
+        Array.prototype.forEach.call(document.querySelectorAll('[data-tpl]'), function(b){
+          b.addEventListener('click', function(){
+            state.scenes[state.cur].tpl = b.getAttribute('data-tpl');
+            state.typed = 0; renderTplGrid(); renderScenes(); renderPreview(); startPlay();
+          });
+        });
+      }
+
+      /* ---------- step 5: image ---------- */
+      function syncImgPanel(){
+        var s = state.scenes[state.cur];
+        if (s) $('imgPrompt').value = s.img || '';
+        var hasKey = $('arkKey').value.trim().length > 0;
+        $('imgHint').textContent = hasKey
+          ? '已填 Ark Key：点生成会把这条任务按 Seedream 5.5 的参数记进下方清单（页面本身不直连方舟，出图在方舟控制台／即梦完成）。'
+          : '还没填 Ark Key（左栏最后「模型设置」）：先复制提示词，去即梦或方舟控制台出图，一样能用。';
+        $('imgJobs').innerHTML = state.imgJobs.map(function(j){
+          return '<div class="topic" style="cursor:default"><span style="flex:1"><span class="t">分镜 ' + (j.scene + 1) + ' · ' + esc(j.size) + ' · ' + j.count + ' 张</span><br /><span class="d">' + esc(j.prompt.slice(0, 60)) + '…</span></span><span class="pill warn">' + esc(j.status) + '</span></div>';
+        }).join('');
+      }
+
+      /* ---------- step 6: gates ---------- */
+      var GATES = [
+        { name: '门 1 · 文案与事实', desc: '口播稿逐句核对：数字、结论、例子都有出处，没有编的参数和没核实的说法。' },
+        { name: '门 2 · 分镜与动效', desc: '每镜口播、代码、动效对得上；代码没有错别字，字幕不被遮挡，预览从头看一遍。' },
+        { name: '门 3 · 费用确认', desc: '确认总时长和 MAGI-2 预估费用，超预算就先砍时长，别渲完才心疼。' }
+      ];
+      function renderGates(){
+        $('gateCard').innerHTML = GATES.map(function(g, i){          return '<div class="gate' + (state.gates[i] ? ' passed' : '') + '">'
+            + '<div class="g-no">' + (state.gates[i] ? '✓' : (i + 1)) + '</div>'
+            + '<div class="g-main"><div class="g-name">' + g.name + (i === 2 ? '（当前预估 <span class="mono">$' + cost().toFixed(2) + '</span>）' : '') + '</div>'
+            + '<div class="g-desc">' + g.desc + '</div></div>'
+            + '<button type="button" class="btn small' + (state.gates[i] ? '' : ' primary') + '" data-gate="' + i + '">' + (state.gates[i] ? '已通过 · 撤销' : '确认通过') + '</button></div>';
+        }).join('') + '<p class="hint">' + (gatesPassed() === 3 ? '三道门全过，去渲染步。' : '还差 ' + (3 - gatesPassed()) + ' 道门，渲染步的按钮不会放行。') + '</p>';
+        Array.prototype.forEach.call(document.querySelectorAll('[data-gate]'), function(b){
+          b.addEventListener('click', function(){
+            var i = Number(b.getAttribute('data-gate'));
+            state.gates[i] = !state.gates[i];
+            renderGates(); refreshStats(); renderNav(); renderRenderHint();
+          });
+        });
+      }
+
+      /* ---------- step 7: render ---------- */
+      function renderRenderHint(){
+        var hasKey = $('magiKey').value.trim().length > 0;
+        $('renderHint').textContent = gatesPassed() < 3
+          ? '先过完三道确认门（确认门那步），再回来排队。'
+          : (hasKey ? '已填 MAGI-2 通道 Key：任务进队列后按通道参数提交。' : '还没填 MAGI-2 的 Key（左栏最后「模型设置」）：任务会以「缺 Key」状态进队列，填好 Key 再提交。');
+      }
+      function renderQueue(){
+        if (!state.queue.length) {
+          $('queueList').innerHTML = '<p class="empty">队列是空的。三道确认门全过后，把整片加进来。</p>';
+          return;
+        }
+        $('queueList').innerHTML = state.queue.map(function(q){
+          return '<div class="q-item"><b>' + esc(q.title) + '</b><span>' + q.scenes + ' 镜 · ' + q.dur + 's</span>'
+            + '<span class="mono">$' + q.cost.toFixed(2) + '</span><span>' + esc(q.provider) + '</span>'
+            + '<span class="pill ' + (q.status.indexOf('缺') === 0 ? 'warn' : 'ok') + '">' + esc(q.status) + '</span></div>';
+        }).join('');
+      }
+
+      /* ---------- step 6: dubbing ---------- */
+      function renderDub(){
+        var hasKey = $('arkKey').value.trim().length > 0;
+        $('dubHint').textContent = hasKey
+          ? '已填 Ark Key：清单按豆包语音参数登记，合成在方舟控制台完成，页面不直连。'
+          : '还没填 Ark Key（左栏最后「模型设置」）：清单照样排，状态标「缺 Key」，不冒充已合成。';
+        if (!state.dubJobs.length) {
+          $('dubList').innerHTML = '<p class="empty">还没生成。点上面按钮，按当前分镜逐镜排配音。</p>';
+          return;
+        }
+        $('dubList').innerHTML = state.dubJobs.map(function(j){
+          var diff = j.est - j.dur;
+          var flag = Math.abs(diff) <= 1
+            ? '<span class="pill ok">对得上</span>'
+            : '<span class="pill warn">' + (diff > 0 ? '配音长 ' + diff + 's，去拆分镜步加时长或删词' : '配音短 ' + Math.abs(diff) + 's，画面会空等') + '</span>';
+          return '<div class="q-item"><b>分镜 ' + (j.scene + 1) + '</b><span>' + esc(j.say.slice(0, 22)) + '…</span>'
+            + '<span>估 ' + j.est + 's / 分镜 ' + j.dur + 's</span>' + flag
+            + '<span class="pill ' + (j.status.indexOf('缺') === 0 ? 'warn' : 'ok') + '">' + esc(j.status) + '</span></div>';
+        }).join('');
+      }
+      function genDub(){
+        var speed = Number($('dubSpeed').value) || 1;
+        var hasKey = $('arkKey').value.trim().length > 0;
+        state.dubJobs = state.scenes.map(function(s, i){
+          return { scene: i, say: s.say || '', est: Math.max(2, Math.round(String(s.say || '').length / 4.2 / speed)), dur: Number(s.dur) || 0, status: hasKey ? '已登记 · 待方舟合成' : '缺 Key · 只有清单' };
+        });
+        renderDub(); renderNav();
+        toast(hasKey ? '配音清单已按 ' + state.dubJobs.length + ' 镜登记' : '清单已排好：缺 Ark Key，不冒充已合成');
+      }
+
+      /* ---------- step 9: publish ---------- */
+      function renderPub(){
+        $('pubHint').textContent = state.published
+          ? '已记录发布。发完 24 小时去复盘步回填数据，别忘了。'
+          : '发布包没定稿前别点「记录已发布」：记录了，复盘就按这条算。';
+      }
+      function copyPub(){
+        var t = $('pubTitle').value.trim();
+        if (!t) { toast('先写发布标题'); return; }
+        var tags = $('pubTags').value.trim().split(/\s+/).filter(Boolean).map(function(x){ return '#' + x.replace(/^#/, ''); }).join(' ');
+        var txt = t + (tags ? '\n' + tags : '') + ($('pubCover').value.trim() ? '\n封面文案：' + $('pubCover').value.trim() : '');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function(){ toast('发布包已复制，去抖音粘贴'); }, function(){ toast('复制失败，手动复制标题和标签'); });
+        } else { toast('浏览器不支持一键复制，手动复制标题和标签'); }
+      }
+
+      /* ---------- step 10: review ---------- */
+      function runReview(){
+        var views = Number($('rvViews').value) || 0;
+        var fin = Number($('rvFinish').value) || 0;
+        var likes = Number($('rvLikes').value) || 0;
+        var comments = Number($('rvComments').value) || 0;
+        var note = $('rvNote').value.trim();
+        var tips = [];
+        if (!views && !fin) tips.push('数据还没回填：先把播放量和完播率填上，再谈改进。');
+        if (fin > 0 && fin < 25) tips.push('完播率 ' + fin + '% 偏低：下一条只改开头——钩子提前到第一句，删掉所有铺垫。');
+        if (fin >= 25 && fin < 40) tips.push('完播率 ' + fin + '% 中等：下一条只改中段——在掉人最狠的那一镜加一个反问或对比。');
+        if (fin >= 40) tips.push('完播率 ' + fin + '% 不错：结构别动，下一条只换选题角度，复用这套结构。');
+        if (views > 0 && likes / Math.max(views, 1) < 0.02) tips.push('点赞率低于 2%：结尾的动作指令再具体一点，给一个今天就能做的小实验。');
+        if (comments >= 20) tips.push('评论量不错：把评论区问得最多的问题，直接定为下一条选题。');
+        if (note) tips.push('你记下的观察：「' + note.slice(0, 40) + '」——写进下一条的选题备注，别只记在脑子里。');
+        if (!tips.length) tips.push('数据太少，先按原结构再发一条攒样本，别急着改。');
+        $('reviewList').innerHTML = tips.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('');
+        $('reviewOut').style.display = 'block';
+      }
+
+      /* ---------- preview ---------- */
+      function stopPlay(){
+        state.playing = false;
+        if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; }
+        $('pvPlay').textContent = '播放';
+      }
+      function startPlay(){
+        stopPlay();
+        state.playing = true; state.typed = 0;
+        $('pvPlay').textContent = '暂停';
+        renderPreview();
+        var s = state.scenes[state.cur];
+        var totalTicks = Math.max(10, (Number(s.dur) || 5) * 5);
+        state.playTimer = setInterval(function(){
+          state.typed++;
+          renderPreview();
+          if (state.typed >= totalTicks) {
+            stopPlay();
+            if (state.cur < state.scenes.length - 1) { selectScene(state.cur + 1, true); }
+          }
+        }, 200);
+      }
+      function renderPreview(){
+        var s = state.scenes[state.cur];
+        if (!s) return;
+        $('pvSceneLabel').textContent = '分镜 ' + (state.cur + 1) + ' / ' + state.scenes.length;
+        $('pvTplName').textContent = TEMPLATES[s.tpl].name;
+        var frac = state.playing ? Math.min(1, state.typed / Math.max(10, (Number(s.dur) || 5) * 5)) : 0;
+        $('pvProg').style.width = (frac * 100).toFixed(0) + '%';
+        $('pvTime').textContent = (frac * (Number(s.dur) || 0)).toFixed(0) + 's / ' + s.dur + 's';
+        $('pvCap').textContent = s.say || '';
+        var stage = $('pvStage');
+        var code = s.code || '';
+        if (s.tpl === 'typewriter' || s.tpl === 'terminal') {
+          var n = state.playing ? Math.floor(frac * code.length) : code.length;
+          stage.innerHTML = '<span class="' + (state.playing ? 'fx-caret' : '') + '">' + esc(code.slice(0, n)) + '</span>';
+        } else if (s.tpl === 'bars') {
+          var vals = [35, 70, 100];
+          var labs = code.split(/\n/).filter(Boolean);
+          stage.innerHTML = '<div class="fx-bars">' + vals.map(function(v, i){
+            var h = state.playing ? Math.max(4, v * Math.min(1, frac * 1.6 - i * 0.25)) : v;
+            return '<div class="col"><div class="bar" style="height:' + h + '%"></div><div class="lab">' + esc((labs[i] || ('数据 ' + (i + 1))).slice(0, 14)) + '</div></div>';
+          }).join('') + '</div>';
+        } else if (s.tpl === 'timeline') {
+          var lines = code.split(/\n/).filter(Boolean);
+          var show = state.playing ? Math.max(1, Math.ceil(frac * lines.length)) : lines.length;
+          stage.innerHTML = '<div class="fx-timeline">' + lines.slice(0, show).map(function(l, i){
+            return '<div class="node"><b>第 ' + (i + 1) + ' 步</b><span>' + esc(l) + '</span></div>';
+          }).join('') + '</div>';
+        } else if (s.tpl === 'formula') {
+          var fl = code.split(/\n/).filter(Boolean);
+          stage.innerHTML = '<div class="fx-formula">' + fl.map(function(l, i){
+            return '<div class="' + (i === fl.length - 1 ? 'hl' : '') + '">' + esc(l) + '</div>';
+          }).join('') + '<div class="sub">一步一步拆，不跳步</div></div>';
+        } else if (s.tpl === 'counter') {
+          var m = code.match(/\d[\d_]*/);
+          var target = m ? Number(m[0].replace(/_/g, '')) : 100;
+          var val = state.playing ? Math.floor(target * frac) : target;
+          stage.innerHTML = '<div class="fx-big">' + val.toLocaleString('en-US') + '<small>' + esc(code.replace(/\d[\d_]*/, '').trim().slice(0, 24) || '关键数字') + '</small></div>';
+        }
+      }
+
+      /* ---------- export ---------- */
+      function doExport(){
+        var out = '# ' + $('projTitle').value + '\n\n## 口播稿\n\n' + $('scriptText').value + '\n\n## 分镜\n';
+        state.scenes.forEach(function(s, i){
+          out += '\n### 分镜 ' + (i + 1) + '（' + TEMPLATES[s.tpl].name + ' · ' + s.dur + 's）\n- 口播：' + s.say + '\n- 屏幕代码：\n' + s.code + '\n- 生图提示词：' + (s.img || '（未填）') + '\n';
+        });
+        out += '\n## 渲染\n- 通道：' + $('magiProvider').value + '\n- 总时长：' + totalDur() + 's\n- MAGI-2 预估：$' + cost().toFixed(2) + '（$0.08/秒）\n- 确认门：' + gatesPassed() + '/3\n';
+        var blob = new Blob([out], { type: 'text/markdown;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'vibe口播-分镜稿.md';
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+        toast('已导出文案＋分镜（.md）');
+      }
+
+      /* ---------- wiring ---------- */
+      $('btnExport').addEventListener('click', doExport);
+      $('btnTopics').addEventListener('click', function(){ renderTopics(); toast('已按当前赛道和人群刷新候选'); });
+      $('scriptText').addEventListener('input', refreshScriptCount);
+      $('btnDraft').addEventListener('click', function(){
+        var t = $('projTitle').value.trim() || '这个知识点';
+        $('scriptText').value = '先说结论：' + t + '，和你想的不一样。\n' + '（正文：一句话讲清机制，再给一个具体例子。）\n' + '（例子：把身边的场景代进来讲一遍。）\n' + '今天就试一次：按刚才的方法做一遍，做完回来评论区告诉我结果。';
+        refreshScriptCount(); toast('已套结构生成草稿，把括号里的换成你的内容');
+      });
+      $('btnToScenes').addEventListener('click', splitScenes);
+      $('btnAddScene').addEventListener('click', function(){
+        state.scenes.push({ say: '新的一句口播。', code: '// 新分镜的代码', tpl: 'typewriter', dur: 5, img: '' });
+        renderScenes(); refreshStats(); selectScene(state.scenes.length - 1, false);
+      });
+      $('imgPrompt').addEventListener('input', function(){
+        state.scenes[state.cur].img = $('imgPrompt').value;
+        renderScenes();
+      });
+      $('btnCopyPrompt').addEventListener('click', function(){
+        var v = $('imgPrompt').value.trim();
+        if (!v) { toast('先给当前分镜写提示词'); return; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(v).then(function(){ toast('提示词已复制'); }, function(){ toast('复制失败，长按手动复制'); });
+        } else { $('imgPrompt').select(); toast('已选中，长按复制'); }
+      });
+      $('btnGenImg').addEventListener('click', function(){
+        var v = $('imgPrompt').value.trim();
+        if (!v) { toast('先给当前分镜写提示词'); return; }
+        var hasKey = $('arkKey').value.trim().length > 0;
+        state.imgJobs.unshift({ scene: state.cur, prompt: v, size: $('imgSize').value, count: $('imgCount').value, status: hasKey ? '已登记 · 待方舟出图' : '只有提示词 · 缺 Key' });
+        syncImgPanel(); toast(hasKey ? '已登记生图任务' : '已登记提示词（缺 Key，不冒充已生成）');
+      });
+      $('btnRender').addEventListener('click', function(){
+        if (gatesPassed() < 3) { toast('三道确认门还没全过，先去确认门那步'); goStep(12); return; }
+        var hasKey = $('magiKey').value.trim().length > 0;
+        state.queue.unshift({ title: $('projTitle').value, scenes: state.scenes.length, dur: totalDur(), cost: cost(), provider: $('magiProvider').value, status: hasKey ? '待提交通道' : '缺 Key 排队' });
+        renderQueue(); renderNav(); toast(hasKey ? '已加入渲染队列' : '已排队：缺 MAGI-2 的 Key，不冒充已生成');
+      });
+      $('btnReview').addEventListener('click', runReview);
+      $('btnBmToScript').addEventListener('click', function(){
+        var hook = $('bmHook').value.trim(), struct = $('bmStruct').value.trim(), end = $('bmEnd').value.trim();
+        if (!hook && !struct && !end) { toast('先把对标的钩子、结构、结尾填上，再借结构'); return; }
+        var t = $('projTitle').value.trim() || '这个知识点';
+        $('scriptText').value = '先说结论：' + t + '，和你想的不一样。' + (hook ? '（钩子借对标打法：' + hook + '，换成自己的说法）' : '')
+          + '\n（正文按对标结构走：' + (struct || '比喻 → 例子 → 对比') + '，例子全换成自己的。）'
+          + '\n' + (end ? '结尾照对标的动作设计：' + end + '。' : '今天就试一次：按刚才的方法做一遍，做完回来评论区告诉我结果。');
+        refreshScriptCount(); goStep(7);
+        toast('已按对标结构起草，去改成自己的词');
+      });
+      $('btnDubAll').addEventListener('click', genDub);
+      $('dubSpeed').addEventListener('change', function(){ if (state.dubJobs.length) genDub(); });
+      $('btnCopyPub').addEventListener('click', copyPub);
+      $('btnPubDone').addEventListener('click', function(){
+        if (!$('pubTitle').value.trim()) { toast('先把发布标题定稿再记录'); return; }
+        state.published = true;
+        renderPub(); renderNav(); goStep(15);
+        toast('已记录发布，24 小时后回来填数据复盘');
+      });
+      $('arkKey').addEventListener('input', function(){
+        $('arkState').textContent = $('arkKey').value.trim() ? '已填写（豆包＋Seedream 共用）' : '未填写';
+        syncImgPanel(); renderDub();
+      });
+      $('magiKey').addEventListener('input', function(){
+        $('magiState').textContent = $('magiKey').value.trim() ? '已填写' : '未填写';
+        renderRenderHint();
+      });
+      $('magiProvider').addEventListener('change', function(){ refreshStats(); renderRenderHint(); });
+      $('pvPlay').addEventListener('click', function(){ state.playing ? stopPlay() : startPlay(); });
+      $('pvPrev').addEventListener('click', function(){ stopPlay(); selectScene(state.cur - 1, false); });
+      $('pvNext').addEventListener('click', function(){ stopPlay(); selectScene(state.cur + 1, false); });
+
+      /* ---------- new modules: dry index / comment count / daily ---------- */
+      $('btnDryCalc').addEventListener('click', function(){
+        var likes = Number($('dataLikes').value) || 0;
+        var favs = Number($('dataFavs').value) || 0;
+        if (!likes) { $('dryHint').textContent = '先填点赞数：点赞为 0 算不出指数。'; return; }
+        var r = favs / likes;
+        $('dryHint').textContent = '干货指数 = ' + favs + ' ÷ ' + likes + ' = ' + r.toFixed(2) + (r >= 0.7 ? '。≥ 0.7，干货型爆款，优先拆它。' : (r >= 0.4 ? '。在 0.4–0.7 之间，有干货成分，再结合起飞增速看。' : '。低于 0.4，更像情绪型/娱乐型，拆的时候重点看钩子。'));
+      });
+      $('btnCmtCount').addEventListener('click', function(){
+        var txt = $('cmtText').value || '';
+        var words = ['求带', '怎么收费', '怎么入门'];
+        var parts = words.map(function(w){
+          var n = txt.split(w).length - 1;
+          return '「' + w + '」出现 ' + n + ' 次';
+        });
+        $('cmtHint').textContent = parts.join(' · ') + '。出现最密的那个，就是选品单的第一名，去「挖需求」接着做。';
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-goto-panel]'), function(b){
+        b.addEventListener('click', function(){ goStep(Number(b.getAttribute('data-goto-panel'))); });
+      });
+      $('btnDaily').addEventListener('click', function(){
+        var kw = $('inTrack').value.trim() || '本赛道';
+        var likes = Number($('dataLikes').value) || 0, favs = Number($('dataFavs').value) || 0;
+        var dry = likes ? (favs / likes).toFixed(2) : '—';
+        var lines = [
+          '# ' + kw + ' 赛道日报（草稿）',
+          '',
+          '【盯爆款】雷达关键词：' + ($('radarKw').value.trim().split(/\n+/).join('、') || '—') + '；新冒出来的爆款跑完雷达后补在这里。当前样本干货指数：' + dry + '。',
+          '【拆爆款】今日沉淀：钩子库新增前三句、分镜库新增拍摄清单、脚本模板按 10 段填空存好（在拆爆款步补）。',
+          '【挖需求】评论区高频词先在评论步数一遍；商品词「' + ($('prodKw').value.trim() || '待填') + '」近 7 天新视频数跑完搜索后补。',
+          '【管自己号】本期项目《' + $('projTitle').value + '》：' + state.scenes.length + ' 镜 · ' + totalDur() + 's · 确认门 ' + gatesPassed() + '/3' + (state.published ? ' · 已发布，记得填 1h/6h/24h 体检' : ' · 未发布') + '。',
+          '',
+          '周报：把本周日报原样攒起来，只留榜单和结论，就能放社群。'
+        ];
+        $('dailyText').value = lines.join('\n');
+        toast('日报草稿已生成，改完口径再用');
+      });
+      $('btnCopyDaily').addEventListener('click', function(){
+        var v = $('dailyText').value.trim();
+        if (!v) { toast('先生成日报草稿'); return; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(v).then(function(){ toast('日报已复制'); }, function(){ toast('复制失败，长按手动复制'); });
+        } else { $('dailyText').select(); toast('已选中，长按复制'); }
+      });
+
+      /* ---------- init (each step isolated: one failure must not blank the page) ---------- */
+      function safeInit(fn){ try { fn(); } catch (err) {
+        if (window.console && console.error) console.error(err);
+        var n = $('bootNote');
+        if (n) { n.className = 'boot-note err'; n.style.display = 'block';
+          n.textContent = '页面有一部分没加载出来：' + (err && err.message ? err.message : err) + '。其余功能可以先用；还不行就关掉页面重新打开。'; }
+      } }
+      safeInit(function(){ $('scriptText').value = DEFAULT_SCRIPT; refreshScriptCount(); });
+      safeInit(renderTopics);
+      safeInit(renderScenes);
+      safeInit(renderTplGrid);
+      safeInit(renderGates);
+      safeInit(renderQueue);
+      safeInit(renderRenderHint);
+      safeInit(renderDub);
+      safeInit(renderPub);
+      safeInit(syncImgPanel);
+      safeInit(refreshStats);
+      safeInit(renderPreview);
+      safeInit(function(){ goStep(0); });
+      // Startup finished: hide the boot note (it only stays if something failed).
+      (function(){
+        var n = $('bootNote');
+        if (n && n.className.indexOf('err') === -1) n.style.display = 'none';
+      })();
+    </script>
+  </body>
+</html>
